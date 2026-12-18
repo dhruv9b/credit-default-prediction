@@ -1,0 +1,141 @@
+{
+  "stage": "14 \u2014 Final test-set evaluation (one-time)",
+  "model": {
+    "artifact": "models/xgboost_utilization_only.joblib",
+    "algorithm": "XGBoost",
+    "hyperparameters": {
+      "objective": "binary:logistic",
+      "n_estimators": 300,
+      "learning_rate": 0.03,
+      "max_depth": 4,
+      "min_child_weight": 1,
+      "subsample": 0.8,
+      "colsample_bytree": 0.8,
+      "gamma": 0.5,
+      "reg_alpha": 1,
+      "reg_lambda": 10,
+      "random_state": 42,
+      "n_jobs": 1
+    },
+    "feature_set": "utilization (38 transformed features)",
+    "probabilities": "raw, uncalibrated",
+    "freeze_record": "results/final_model_decision.json",
+    "freeze_audit": "PASSED \u2014 all params match"
+  },
+  "operating_threshold": 0.18,
+  "classification_rule": "probability >= 0.18",
+  "test_set": {
+    "n": 4500,
+    "n_positive": 996,
+    "n_negative": 3504,
+    "prevalence": 0.22133333333333333
+  },
+  "validation_set": {
+    "n": 4500,
+    "n_positive": 995,
+    "prevalence": 0.22111111111111112
+  },
+  "metrics": {
+    "validation": {
+      "n": 4500,
+      "n_positive": 995,
+      "prevalence": 0.22111111111111112,
+      "TN": 2515,
+      "FP": 990,
+      "FN": 286,
+      "TP": 709,
+      "accuracy": 0.7164444444444444,
+      "precision": 0.41730429664508534,
+      "recall": 0.7125628140703517,
+      "f1": 0.526354862657758,
+      "specificity": 0.717546362339515,
+      "false_positive_rate": 0.28245363766048504,
+      "false_negative_rate": 0.28743718592964823,
+      "roc_auc": 0.7870873626334239,
+      "pr_auc": 0.5605289405444485,
+      "brier": 0.1345897614955902,
+      "log_loss": 0.42709606885910034,
+      "ece": 0.01198458044396506
+    },
+    "test": {
+      "n": 4500,
+      "n_positive": 996,
+      "prevalence": 0.22133333333333333,
+      "TN": 2484,
+      "FP": 1020,
+      "FN": 298,
+      "TP": 698,
+      "accuracy": 0.7071111111111111,
+      "precision": 0.4062863795110594,
+      "recall": 0.7008032128514057,
+      "f1": 0.5143699336772292,
+      "specificity": 0.708904109589041,
+      "false_positive_rate": 0.2910958904109589,
+      "false_negative_rate": 0.2991967871485944,
+      "roc_auc": 0.7850117650969173,
+      "pr_auc": 0.5661489592667405,
+      "brier": 0.13397639989852905,
+      "log_loss": 0.42628341913223267,
+      "ece": 0.010796899961100677
+    }
+  },
+  "costs_hypothetical_INR": {
+    "scenarios": {
+      "conservative": {
+        "fn_cost": 10000,
+        "fp_cost": 2000
+      },
+      "balanced": {
+        "fn_cost": 20000,
+        "fp_cost": 2000
+      },
+      "high_risk": {
+        "fn_cost": 40000,
+        "fp_cost": 2000
+      }
+    },
+    "validation": {
+      "cost_conservative_INR": 4840000.0,
+      "cost_conservative_lakh": 48.4,
+      "cost_conservative_per_obs": 1075.5555555555557,
+      "cost_balanced_INR": 7700000.0,
+      "cost_balanced_lakh": 77.0,
+      "cost_balanced_per_obs": 1711.111111111111,
+      "cost_high_risk_INR": 13420000.0,
+      "cost_high_risk_lakh": 134.2,
+      "cost_high_risk_per_obs": 2982.222222222222,
+      "all_default_cost_conservative_INR": 7010000.0,
+      "all_default_cost_balanced_INR": 7010000.0,
+      "all_default_cost_high_risk_INR": 7010000.0,
+      "all_nondefault_cost_conservative_INR": 9950000.0,
+      "all_nondefault_cost_balanced_INR": 19900000.0,
+      "all_nondefault_cost_high_risk_INR": 39800000.0
+    },
+    "test": {
+      "cost_conservative_INR": 5020000.0,
+      "cost_conservative_lakh": 50.2,
+      "cost_conservative_per_obs": 1115.5555555555557,
+      "cost_balanced_INR": 8000000.0,
+      "cost_balanced_lakh": 80.0,
+      "cost_balanced_per_obs": 1777.7777777777778,
+      "cost_high_risk_INR": 13960000.0,
+      "cost_high_risk_lakh": 139.6,
+      "cost_high_risk_per_obs": 3102.222222222222,
+      "all_default_cost_conservative_INR": 7008000.0,
+      "all_default_cost_balanced_INR": 7008000.0,
+      "all_default_cost_high_risk_INR": 7008000.0,
+      "all_nondefault_cost_conservative_INR": 9960000.0,
+      "all_nondefault_cost_balanced_INR": 19920000.0,
+      "all_nondefault_cost_high_risk_INR": 39840000.0
+    },
+    "note": "Hypothetical assumptions \u2014 NOT measured bank losses."
+  },
+  "safeguards": {
+    "test_used_for_tuning": false,
+    "test_used_for_selection": false,
+    "model_refit": false,
+    "preprocessing_refit": false,
+    "calibrator_fit": false,
+    "threshold_modified": false
+  }
+}

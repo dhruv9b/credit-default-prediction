@@ -1,0 +1,4 @@
+row_index,category,predicted_prob,actual_target,base_value_margin,raw_margin,reconstructed_margin,reconstruction_error
+17950,high_risk,0.874475,1,-1.262232,1.94112,1.941119,8.34e-07
+28653,low_risk,0.022668,0,-1.262232,-3.763855,-3.763852,1.91e-06
+27613,borderline,0.501073,1,-1.262232,0.004291,0.00429,7.22e-07

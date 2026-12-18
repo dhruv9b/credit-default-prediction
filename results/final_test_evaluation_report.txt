@@ -1,0 +1,67 @@
+==============================================================================
+STAGE 14 — FINAL TEST-SET EVALUATION (ONE-TIME)
+==============================================================================
+
+MODEL (frozen, verified against final_model_decision.json)
+  artifact : models/xgboost_utilization_only.joblib
+  algorithm: XGBoost  n=300 lr=0.03 depth=4 subsample=0.8 colsample=0.8 gamma=0.5 reg_alpha=1 reg_lambda=10
+  features : utilization-only, 38 transformed
+  probs    : raw, uncalibrated
+  threshold: 0.18  rule: probability >= threshold
+
+TEST SET: n=4500  pos=996 (22.13%)
+VAL  SET: n=4500  pos=995 (22.11%)
+
+==============================================================================
+METRICS @ threshold=0.18
+==============================================================================
+metric                         validation         test
+--------------------------------------------------------
+accuracy                           0.7164       0.7071
+precision                          0.4173       0.4063
+recall                             0.7126       0.7008
+f1                                 0.5264       0.5144
+specificity                        0.7175       0.7089
+false_positive_rate                0.2825       0.2911
+false_negative_rate                0.2874       0.2992
+roc_auc                            0.7871       0.7850
+pr_auc                             0.5605       0.5661
+brier                              0.1346       0.1340
+log_loss                           0.4271       0.4263
+ece                                0.0120       0.0108
+
+Confusion matrices (TN/FP/FN/TP):
+  validation: 2515/990/286/709
+  test     : 2484/1020/298/698
+
+==============================================================================
+FINANCIAL COSTS (HYPOTHETICAL INR — not bank losses)
+==============================================================================
+  conservative  val=   4,840,000 test=   5,020,000 (50.20 lakh, 1115.56/obs)
+  balanced      val=   7,700,000 test=   8,000,000 (80.00 lakh, 1777.78/obs)
+  high_risk     val=  13,420,000 test=  13,960,000 (139.60 lakh, 3102.22/obs)
+
+Baselines on test (hypothetical):
+  conservative  all_default=   7,008,000 all_nondefault=   9,960,000
+  balanced      all_default=   7,008,000 all_nondefault=  19,920,000
+  high_risk     all_default=   7,008,000 all_nondefault=  39,840,000
+
+==============================================================================
+VALIDATION vs TEST — DESCRIPTIVE COMPARISON
+==============================================================================
+  ROC-AUC : val 0.7871 -> test 0.7850 (-0.0021)
+  PR-AUC  : val 0.5605 -> test 0.5661 (+0.0056)
+  F1@0.18: val 0.5264 -> test 0.5144 (-0.0120)
+  ECE     : val 0.0120 -> test 0.0108
+
+LIMITATIONS
+  - Single 4,500-obs test split; metrics have sampling noise (~±0.01-0.02 on AUC).
+  - Cost figures are hypothetical flat INR amounts, not measured losses.
+  - Threshold 0.18 was frozen on OOF data; test results confirm but do not re-tune it.
+  - Test results were NOT used for any modeling decision and must not trigger re-selection.
+
+SAFEGUARD CONFIRMATION
+  - Test set accessed exactly once, for reporting.
+  - No retraining, no preprocessing/calibrator fit,
+    no threshold or hyperparameter change.
+  - All artifacts and prior results untouched.

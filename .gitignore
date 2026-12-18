@@ -1,0 +1,38 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Dataset — redistribution-restricted, download from UCI
+# https://archive.ics.uci.edu/ml/datasets/default+of+credit+card+clients
+data/raw/*.xls
+data/raw/*.xlsx
+data/raw/*.csv
+
+# Model artifacts (binary, large; frozen model documented in results/)
+models/*.joblib
+models/*.pkl
+models/*.pickle
+
+# Generated plots (keep CSV/JSON/TXT/MD reports in results/)
+results/**/*.png
+reports/**/*.png
+*.png
+
+# Logs & temp
+*.log
+*.tmp
+.DS_Store
+Thumbs.db
+
+# IDE / editor
+.vscode/
+.idea/
+*.swp
+*~

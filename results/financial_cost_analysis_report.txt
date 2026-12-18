@@ -1,0 +1,74 @@
+==============================================================================
+STAGE 12.1 — FINANCIAL COST-BASED THRESHOLD ANALYSIS
+==============================================================================
+
+Model: XGBoost utilization-only
+  artifact: models/xgboost_utilization_only.joblib
+  feature_set: utilization (38 transformed features)
+  probabilities: RAW (uncalibrated)
+
+Data:
+  threshold selection: averaged OOF probs, 21,000 training obs (repeat_seed=='avg')
+  evaluation: validation split, 4,500 obs
+  test set: NEVER ACCESSED
+
+Threshold grid: 0.05 .. 0.95 step 0.01 (91 thresholds)
+Rule: predict default when p >= threshold
+
+COST ASSUMPTIONS ARE HYPOTHETICAL (INR):
+  conservative : FN=10,000  FP=2,000
+  balanced     : FN=20,000  FP=2,000
+  high_risk    : FN=40,000  FP=2,000
+  (illustrative only — NOT bank loss estimates)
+
+------------------------------------------------------------------------------
+OPTIMAL THRESHOLDS (selected on OOF cost only)
+------------------------------------------------------------------------------
+
+Scenario: conservative (FN=10000, FP=2000)
+  optimal threshold : 0.18
+  OOF   : cost=22710000 (1081.43/cust) TN=11620 FP=4735 FN=1324 TP=3321 F1=0.5230
+  VAL   : cost=4840000 (1075.56/cust) TN=2515 FP=990 FN=286 TP=709 acc=0.7164 P=0.4173 R=0.7126 F1=0.5264
+  VAL @0.50 baseline: cost=6756000 (1501.33/cust) F1=0.4652
+  saving vs 0.50    : 1916000 INR
+
+Scenario: balanced (FN=20000, FP=2000)
+  optimal threshold : 0.10
+  OOF   : cost=29128000 (1387.05/cust) TN=5771 FP=10584 FN=398 TP=4247 F1=0.4361
+  VAL   : cost=6194000 (1376.44/cust) TN=1208 FP=2297 FN=80 TP=915 acc=0.4718 P=0.2849 R=0.9196 F1=0.4350
+  VAL @0.50 baseline: cost=13166000 (2925.78/cust) F1=0.4652
+  saving vs 0.50    : 6972000 INR
+
+Scenario: high_risk (FN=40000, FP=2000)
+  optimal threshold : 0.05
+  OOF   : cost=31956000 (1521.71/cust) TN=1397 FP=14958 FN=51 TP=4594 F1=0.3797
+  VAL   : cost=6832000 (1518.22/cust) TN=289 FP=3216 FN=10 TP=985 acc=0.2831 P=0.2345 R=0.9899 F1=0.3791
+  VAL @0.50 baseline: cost=25986000 (5774.67/cust) F1=0.4652
+  saving vs 0.50    : 19154000 INR
+
+------------------------------------------------------------------------------
+BASELINES (validation, per scenario)
+------------------------------------------------------------------------------
+  conservative  t0.5             cost=6756000 (1501.33/cust) acc=0.8191 F1=0.4652
+  conservative  all_nondefault   cost=9950000 (2211.11/cust) acc=0.7789 F1=0.0000
+  conservative  all_default      cost=7010000 (1557.78/cust) acc=0.2211 F1=0.3621
+  balanced      t0.5             cost=13166000 (2925.78/cust) acc=0.8191 F1=0.4652
+  balanced      all_nondefault   cost=19900000 (4422.22/cust) acc=0.7789 F1=0.0000
+  balanced      all_default      cost=7010000 (1557.78/cust) acc=0.2211 F1=0.3621
+  high_risk     t0.5             cost=25986000 (5774.67/cust) acc=0.8191 F1=0.4652
+  high_risk     all_nondefault   cost=39800000 (8844.44/cust) acc=0.7789 F1=0.0000
+  high_risk     all_default      cost=7010000 (1557.78/cust) acc=0.2211 F1=0.3621
+
+------------------------------------------------------------------------------
+LIMITATIONS
+------------------------------------------------------------------------------
+  - Costs are hypothetical flat amounts per error;
+    real losses vary by exposure, recovery rate,
+    and time-to-default.
+  - Thresholds were selected on OOF (train) and
+    evaluated once on validation — results may
+    not generalise to the untouched test set.
+  - No calibration was applied; probabilities are
+    raw XGBoost outputs.
+  - Cost-optimal thresholds optimise expected
+    cost, NOT accuracy or F1.

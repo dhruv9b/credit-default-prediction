@@ -1,0 +1,107 @@
+==============================================================================
+STAGE 13.1 — FINAL MODEL SELECTION: COMPARATIVE EVALUATION
+==============================================================================
+
+CANDIDATES
+  XGBoost   utilization (38)   models/xgboost_utilization_only.joblib
+  LightGBM  original (29)      models/best_lightgbm_regularized.joblib
+  CatBoost  original (29)      models/best_catboost_regularized_corrected.joblib
+
+DATA SOURCES
+  repeated CV: results/repeated_oof_fold_metrics.csv
+               results/repeated_oof_summary.csv
+               results/repeated_oof_paired_comparison.csv
+  calibration : results/calibration_metrics.csv (XGB only)
+  SHAP        : results/shap_global_importance.csv (XGB only)
+  cost (XGB)  : results/financial_cost_*.csv
+  val probs   : saved fitted artifacts, predict_proba
+  test set    : NEVER ACCESSED
+
+==============================================================================
+1. PREDICTIVE PERFORMANCE
+==============================================================================
+
+model     feat                    foldROC         foldPR  OOF-ROC   OOF-PR   valROC    valPR    valF1
+XGBoost   utilization (38) 0.7875±0.0079 0.5622±0.0121   0.7882   0.5623   0.7871   0.5605   0.4652
+LightGBM  original (29)    0.7861±0.0074 0.5596±0.0129   0.7868   0.5588   0.7797   0.5516   0.4651
+CatBoost  original (29)    0.7845±0.0077 0.5619±0.0140   0.7854   0.5623   0.7779   0.5520   0.4623
+
+Paired fold diffs (mean, same folds):
+  XGBoost - LightGBM   dROC=+0.0015 dPR=+0.0026
+  XGBoost - CatBoost   dROC=+0.0030 dPR=+0.0003
+  LightGBM - CatBoost  dROC=+0.0015 dPR=-0.0023
+
+==============================================================================
+2. BUSINESS PERFORMANCE (hypothetical INR costs)
+   Thresholds selected on each model's OWN OOF probs;
+   evaluated once on validation. Costs are ILLUSTRATIVE.
+==============================================================================
+
+-- conservative (FN=10000, FP=2000) --
+model         t*      valCost     cost@0.5   valF1    valR     allDef
+XGBoost     0.18    4,840,000    6,756,000  0.5264  0.7126  7,010,000
+LightGBM    0.18    5,066,000    6,760,000  0.5113  0.6965  7,010,000
+CatBoost    0.17    5,114,000    6,778,000  0.5041  0.7035  7,010,000
+
+-- balanced (FN=20000, FP=2000) --
+model         t*      valCost     cost@0.5   valF1    valR     allDef
+XGBoost     0.10    6,194,000   13,166,000  0.4350  0.9196  7,010,000
+LightGBM    0.09    6,110,000   13,180,000  0.4240  0.9437  7,010,000
+CatBoost    0.10    6,296,000   13,198,000  0.4337  0.9136  7,010,000
+
+-- high_risk (FN=40000, FP=2000) --
+model         t*      valCost     cost@0.5   valF1    valR     allDef
+XGBoost     0.05    6,832,000   25,986,000  0.3791  0.9899  7,010,000
+LightGBM    0.05    6,880,000   26,020,000  0.3740  0.9930  7,010,000
+CatBoost    0.06    6,908,000   26,038,000  0.3787  0.9879  7,010,000
+
+==============================================================================
+3. CALIBRATION & INTERPRETABILITY EVIDENCE
+==============================================================================
+
+XGBoost (only model with calibration + SHAP evidence):
+  raw       brier=0.13459 logloss=0.42710 ece=0.01199 roc=0.7871 pr=0.5605
+  sigmoid   brier=0.13461 logloss=0.42712 ece=0.01216 roc=0.7871 pr=0.5605
+  isotonic  brier=0.13454 logloss=0.43453 ece=0.00905 roc=0.7869 pr=0.5466
+  SHAP: global importance + local waterfalls exist; PAY_0 dominates; margin/log-odds verified.
+
+LightGBM / CatBoost: NO SHAP or calibration analysis has been performed. Their feature importances were computed during tuning but are not part of this comparison's verified evidence.
+
+==============================================================================
+4. QUALITATIVE ASSESSMENT
+==============================================================================
+
+Predictive performance:
+  All three are within ~0.003 ROC-AUC of each other (paired diffs are small; fold std ~0.007). XGBoost is consistently but marginally ahead on fold ROC-AUC (14/15 vs CatBoost, 10/15 vs LightGBM) and has the best averaged-OOF and validation ROC/PR-AUC. Differences are real in direction but small in magnitude — no statistically decisive winner.
+
+Stability:
+  Fold stds are nearly identical (~0.007 ROC). Per-repeat pooled OOF ROC-AUC varied <0.001 across seeds for all models. All three are comparably stable.
+
+Financial trade-offs:
+  See section 2. XGBoost's cost-optimal thresholds were validated end-to-end (Stage 12.1/12.1.1); equivalent sweeps for LGBM/CatBoost are computed here on identical methodology.
+
+Interpretability:
+  XGBoost has verified SHAP global + local explanations and a documented calibration study (raw probs already well-calibrated). LGBM/CatBoost have neither — a real practical gap for a credit-risk model that must explain decisions.
+
+Model complexity / feature sets:
+  XGBoost uses 38 engineered utilization features; LGBM/CatBoost use the original 29. The utilization features gave XGBoost a small but consistent edge in the ablation, and SHAP shows they contribute meaningfully (avg_utilization rank 15).
+
+==============================================================================
+5. RECOMMENDATION
+==============================================================================
+
+RECOMMENDED FINAL MODEL: XGBoost (utilization-only, 38 features)
+
+Rationale:
+  1. Best (if marginally) predictive performance on every evidence axis: fold mean ROC-AUC 0.7875, averaged-OOF 0.7882, validation ROC-AUC ~0.787, PR-AUC 0.562 — all highest of the three.
+  2. Only candidate with completed explainability (SHAP global + local, margin-verified) and calibration analysis — essential for credit-risk deployment.
+  3. Utilization features provide a small, consistent, ablation-verified gain.
+  4. Financial-cost thresholds already selected and validated for this exact model.
+  5. Comparable stability to the alternatives; no evidence it generalises worse.
+
+Caveats:
+  - The performance gap over LightGBM/CatBoost is small (~0.001-0.003 ROC-AUC); the decisive factors are explainability maturity and the verified utilization feature gain, not raw score.
+  - If deployment constraints favoured the simpler 29-feature pipeline, LightGBM is a defensible alternative — but it lacks the explainability work already invested in XGBoost.
+  - All cost figures are hypothetical; final business threshold still requires real loss parameters.
+
+Test set was NEVER accessed during this evaluation.

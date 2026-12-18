@@ -1,0 +1,56 @@
+==============================================================================
+STAGE 13.2 — FINAL MODEL AND OPERATING THRESHOLD FREEZE
+==============================================================================
+
+FINAL MODEL
+  XGBoost | utilization-only | 38 transformed features
+  artifact: models/xgboost_utilization_only.joblib
+  n_estimators=300 lr=0.03 max_depth=4 subsample=0.8 colsample_bytree=0.8 gamma=0.5 reg_alpha=1 reg_lambda=10
+  probabilities: RAW (uncalibrated)
+
+THRESHOLD-INDEPENDENT METRICS
+  OOF (21,000 train): ROC-AUC=0.7882 PR-AUC=0.5623
+  Validation(4,500): ROC-AUC=0.7871 PR-AUC=0.5605  (descriptive only)
+
+==============================================================================
+THRESHOLD COMPARISON — OOF (selection) / VAL (descriptive)
+==============================================================================
+
+    t |        OOF TN/FP/FN/TP |             OOF acc/P/R/F1 |           OOF cost C/B/H (INR)
+--------------------------------------------------------------------------------------------
+ 0.50 | 15542/  813/ 2907/ 1738 | 0.823/0.681/0.374/0.483 | 30,696,000 59,766,000 117,906,000
+ 0.30 | 14328/ 2027/ 2125/ 2520 | 0.802/0.554/0.543/0.548 | 25,304,000 46,554,000 89,054,000
+ 0.18 | 11620/ 4735/ 1324/ 3321 | 0.711/0.412/0.715/0.523 | 22,710,000 35,950,000 62,430,000
+ 0.10 |  5771/10584/  398/ 4247 | 0.477/0.286/0.914/0.436 | 25,148,000 29,128,000 37,088,000
+ 0.05 |  1397/14958/   51/ 4594 | 0.285/0.235/0.989/0.380 | 30,426,000 30,936,000 31,956,000
+
+Validation behaviour at same thresholds (NOT used for selection):
+    t |             VAL acc/P/R/F1 |           VAL cost C/B/H (INR)
+----------------------------------------------------------------------
+ 0.50 | 0.819/0.672/0.356/0.465 |  6,756,000 13,166,000 25,986,000
+ 0.30 | 0.797/0.542/0.520/0.531 |  5,654,000 10,434,000 19,994,000
+ 0.18 | 0.716/0.417/0.713/0.526 |  4,840,000  7,700,000 13,420,000
+ 0.10 | 0.472/0.285/0.920/0.435 |  5,394,000  6,194,000  7,794,000
+ 0.05 | 0.283/0.234/0.990/0.379 |  6,532,000  6,632,000  6,832,000
+
+==============================================================================
+DECISION
+==============================================================================
+
+SELECTED OPERATING THRESHOLD: 0.18
+Classification rule: predicted_default = probability >= threshold
+
+Rationale:
+  - 0.18 is the OOF cost-minimising threshold under the conservative scenario (FN=10k/FP=2k) identified in Stage 12.1, and was confirmed as a robust interior point in Stage 12.1.1's fine-grid analysis.
+  - It improves OOF recall from ~0.37 (t=0.5) to ~0.71 while keeping the model from degenerating into flagging nearly everyone (unlike t<=0.10).
+  - It is the middle ground across the three hypothetical cost regimes; absent real loss-given-default parameters, a moderate threshold is the defensible default.
+
+Trade-offs:
+  - OOF @0.18: acc=0.711 P=0.412 R=0.715 F1=0.523
+  - OOF costs @0.18 (hypothetical INR): conservative=22,710,000, balanced=35,950,000, high_risk=62,430,000
+  - Validation shows the same qualitative behaviour (descriptive only).
+
+IMPORTANT: all cost figures are HYPOTHETICAL illustrations. A production threshold requires real bank loss parameters (LGD, exposure, cost of intervention).
+
+Freeze record written to results/final_model_decision.json
+Test set was NEVER accessed.

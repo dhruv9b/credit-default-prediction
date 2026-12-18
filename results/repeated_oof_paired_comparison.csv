@@ -1,0 +1,4 @@
+comparison,mean_diff_roc_auc,std_diff_roc_auc,mean_diff_pr_auc,std_diff_pr_auc,folds_a_better_roc,folds_total
+XGBoost - LightGBM,0.001464,0.002131,0.002571,0.004891,10,15
+XGBoost - CatBoost,0.002976,0.002517,0.000278,0.005905,14,15
+LightGBM - CatBoost,0.001512,0.001342,-0.002294,0.006477,13,15
